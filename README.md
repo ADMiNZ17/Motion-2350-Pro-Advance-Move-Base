@@ -83,6 +83,68 @@ $$\text{Steer Reduction} = 1.0 - \left(\frac{|\text{Throttle}|}{255} \times 0.5\
 * **`currentKickerMode`:** `KICK_MODE_MANUAL`, `KICK_MODE_PULSE`, or `KICK_MODE_LATCHING`.
 * **`lastRosCommandMs < 1000`:** Failover window back to manual gamepad control.
 
+### 📡 ROS2 / Virtual I2C Payload Specification
+
+When writing a ROS2 hardware interface or Python script to control the robot, you must address the virtual I2C device (default `0x43`) and write to the specific registers outlined below. 
+
+#### 🎛️ Virtual I2C Register Mapping
+
+| Target Side | Function | Register Address | Data Type / Value Range | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| **Left (M1 & M3)** | PWM Low Byte (LSB) | `0x08` | `uint8` (0 - 255) | Lower 8 bits of the 12-bit speed (0-4095). |
+| **Left (M1 & M3)** | PWM High Byte (MSB)| `0x09` | `uint8` (0 - 15) | Upper 4 bits of the 12-bit speed. |
+| **Left (M1 & M3)** | Direction Flag | `0x0D` | `0` = Reverse, `>0` = Forward | *Note the inverted logic due to the Hardware Matrix Fix.* |
+| **Right (M2 & M4)**| PWM Low Byte (LSB) | `0x10` | `uint8` (0 - 255) | Lower 8 bits of the 12-bit speed (0-4095). |
+| **Right (M2 & M4)**| PWM High Byte (MSB)| `0x11` | `uint8` (0 - 15) | Upper 4 bits of the 12-bit speed. |
+| **Right (M2 & M4)**| Direction Flag | `0x15` | `0` = Forward, `>0` = Reverse | *Standard logic behavior.* |
+
+#### 🧠 Direction Truth Table (Hardware Matrix Fix)
+Because the firmware mathematically inverts the left side to correct the hardware wiring matrix, developers must adhere to this truth table for proper movement:
+
+| Intended Movement | Left Dir Register (`0x0D`) | Right Dir Register (`0x15`) |
+| :--- | :--- | :--- |
+| **Drive Forward** | `0x01` (or any `>0`) | `0x00` |
+| **Drive Reverse** | `0x00` | `0x01` (or any `>0`) |
+| **Turn Right (CW)** | `0x01` (or any `>0`) | `0x01` (or any `>0`) |
+| **Turn Left (CCW)**| `0x00` | `0x00` |
+
+#### 🐍 Python Implementation Example (smbus2)
+```python
+import smbus2
+
+I2C_BUS = 1
+I2C_ADDRESS = 0x43 # Virtual PCA9685 address
+
+def set_motors(bus, left_speed, right_speed):
+    # left_speed and right_speed should be from -4095 to 4095
+    
+    # 1. Determine direction flags based on the Hardware Matrix Fix
+    left_dir = 1 if left_speed >= 0 else 0   # Left: >0 is Forward, 0 is Reverse
+    right_dir = 0 if right_speed >= 0 else 1 # Right: 0 is Forward, >0 is Reverse
+    
+    # 2. Get absolute speeds (0 to 4095)
+    abs_left = abs(left_speed)
+    abs_right = abs(right_speed)
+    
+    # 3. Bitwise split into LSB (Low) and MSB (High)
+    left_lsb = abs_left & 0xFF
+    left_msb = (abs_left >> 8) & 0xFF
+    
+    right_lsb = abs_right & 0xFF
+    right_msb = (abs_right >> 8) & 0xFF
+    
+    # 4. Write to Virtual Registers
+    # Left Motor
+    bus.write_byte_data(I2C_ADDRESS, 0x08, left_lsb)
+    bus.write_byte_data(I2C_ADDRESS, 0x09, left_msb)
+    bus.write_byte_data(I2C_ADDRESS, 0x0D, left_dir)
+    
+    # Right Motor
+    bus.write_byte_data(I2C_ADDRESS, 0x10, right_lsb)
+    bus.write_byte_data(I2C_ADDRESS, 0x11, right_msb)
+    bus.write_byte_data(I2C_ADDRESS, 0x15, right_dir)
+```
+
 ---
 
 ## 5. 📚 Board Documentation & Datasheets
