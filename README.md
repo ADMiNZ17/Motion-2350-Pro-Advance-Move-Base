@@ -1,6 +1,6 @@
 # Motion 2350 Pro Advance Move Base 🤖⚽
 
-A professional-grade, highly advanced 4WD robotics base powered by the **Cytron Motion 2350 Pro**. Built on **PlatformIO**, this firmware utilizes the RP2350's true dual-core architecture to simultaneously handle real-time USB Host gamepad inputs and complex ROS2 autonomous driving commands without bottlenecking.
+A professional-grade, highly advanced 4WD differential drive robotics base powered by the **Cytron Motion 2350 Pro**. Built on **PlatformIO**, this firmware utilizes the RP2350's true dual-core architecture to simultaneously handle real-time USB Host gamepad inputs and complex ROS2 autonomous driving commands without bottlenecking.
 
 ---
 
@@ -52,7 +52,6 @@ The onboard piezo buzzer provides immediate acoustic feedback for system events 
 * **Startup Chirp (Single Short High Beep):** Plays upon successful dual-core boot, GPIO allocation, and IPC queue allocation.
 * **Controller Enumerated (Ascending Double Beep):** Indicate the I2C triggered for the first time after boot up.
 * **Controller Disconnected (Descending Double Beep):** Fired if the USB controller is unplugged or fails mid-operation.
-* **Kicker Triggered (Short Low-Pitch Click):** Provides instant tactile audio feedback whenever PIN 7 activates (Manual, Pulse, or Latching mode).
 * **Critical Watchdog Emergency (Rapid Continuous Beeping):** Sounded by Core 0 when Core 1 freezes for >1000ms.
 
 ---
@@ -61,8 +60,8 @@ The onboard piezo buzzer provides immediate acoustic feedback for system events 
 
 ### About the Author & Support
 * **Developer:** ADMINZ17 (Degree Student at UTHM)
-* **Company / Team:** Elvira
-* **Interests:** Robotics, ROS2, Electronics, IoT, Advanced C++
+* **Company / Team:** Elvira System
+* **Interests:** Robotics, ROS2, Electronics, IoT, Advanced MCU, STEM
 
 ### ✨ Advanced Features & Architecture
 
