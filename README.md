@@ -123,3 +123,27 @@ You can easily customize the robot's driving physics and features by adjusting t
 ### Physical Encoder I2C Bus (`src/VirtualI2C.cpp`)
 * **`I2C_SDA_PIN` / `I2C_SCL_PIN`** (Default: `16` / `17`): Physical RP2350 GPIO pins used to communicate with external hardware sensors[cite: 5].
 * **`Wire.setClock(100000)`** (Default: `100000` Hz): Physical I2C bus operating frequency[cite: 5].
+
+## 💡 Visual & Audio Status Indicators
+
+### 🚨 LED Indicator Status Table
+
+| LED Indicator | Color / Pattern | System Condition / Meaning |
+| :--- | :--- | :--- |
+| **System Status LED (LED 1)** | 🟢 Breathing / Pulsing Green | **Normal Operation:** Core 0 and Core 1 in lockstep; IPC heartbeat healthy (<1000ms). |
+| **System Status LED (LED 1)** | 🔴 Solid Red | **Watchdog Warning:** Core 1 USB Host suspended or unresponsive for >1000ms. Reset imminent at 2000ms. |
+| **System Status LED (LED 1)** | 🔵 Solid Blue | **ROS2 Virtual I2C Override:** Virtual PCA9685 active; manual gamepad bypassed by autonomous navigation. |
+| **Gamepad Status LED (LED 2)** | 🟡 Blinking Yellow | **USB Host Searching:** Polling TinyUSB host stack; waiting for gamepad handshake or dongle. |
+| **Gamepad Status LED (LED 2)** | 🟢 Solid Green | **Gamepad Bound:** USB Controller successfully enumerated and streaming control packets. |
+
+---
+
+### 🔊 Buzzer Audio Feedback
+
+The onboard piezo buzzer is driven by **Core 0** to provide immediate acoustic feedback for system events without relying on a serial terminal:
+
+* **Startup Chirp (Single Short High Beep):** Plays upon successful dual-core boot, GPIO allocation, and IPC queue allocation.
+* **Controller Enumerated (Ascending Double Beep):** Confirms a recognized gamepad (PS2, XInput, Glink, or Gulikit Switch Mode) completed its USB descriptor handshake.
+* **Controller Disconnected (Descending Double Beep):** Fired if the USB controller is unplugged or fails mid-operation.
+* **Kicker Triggered (Short Low-Pitch Click):** Provides instant tactile audio feedback whenever PIN 7 activates (Manual, Pulse, or Latching mode).
+* **Critical Watchdog Emergency (Rapid Continuous Beeping):** Sounded by Core 0 when Core 1 freezes for >1000ms to warn nearby operators before the 2000ms hardware reboot occurs.
