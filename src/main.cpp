@@ -5,10 +5,14 @@
 #include "hardware/clocks.h"
 #include "hardware/watchdog.h" 
 #include <Adafruit_NeoPixel.h>
+#include <atomic> // <-- New optimization for dual-core synchronization
 
 queue_t controllerQueue;
-volatile bool coreZeroReady = false; 
-volatile unsigned long core1Heartbeat = 0; 
+/*volatile bool coreZeroReady = false; 
+volatile unsigned long core1Heartbeat = 0; */ //Un-optimize for dual-core synchronization
+// Use std::atomic to create a hardware-safe memory barrier between cores
+std::atomic<bool> coreZeroReady{false}; 
+std::atomic<unsigned long> core1Heartbeat{0};
 
 // Setup 2 LEDs on GP23 using the LED_PIN name
 Adafruit_NeoPixel pixels(2, LED_PIN, NEO_GRB + NEO_KHZ800);
@@ -47,7 +51,6 @@ void setup() {
 
 void loop() {
   loopMotorTask();
-  //loopVirtualI2C();
 
   // --- ARGB WATCHDOG INDICATORS ---
   unsigned long currentMillis = millis();
@@ -122,7 +125,8 @@ void setup1() {
 }
 
 void loop1() {
+  // Directly update the atomic heartbeat
   core1Heartbeat = millis(); 
-  loopGamepadTask(); // This handles USB auto-detection automatically
-  delay(1); 
+  loopGamepadTask(); 
+  yield(); 
 }

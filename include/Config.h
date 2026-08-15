@@ -2,7 +2,8 @@
 #define CONFIG_H
 
 #include <Arduino.h>
-#include "pico/util/queue.h" 
+#include "pico/util/queue.h"
+#include <atomic>
 
 // --- CYTRON MOTION 2350 PRO 4WD PINOUT ---
 const int PIN_M1_PWM = 8;  const int PIN_M1_DIR = 9;  
@@ -24,9 +25,9 @@ struct ControllerState {
 };
 
 // --- IPC SHARED MEMORY ---
-extern queue_t controllerQueue; 
-extern volatile bool coreZeroReady; 
-extern volatile unsigned long core1Heartbeat; 
+extern queue_t controllerQueue;  
+extern std::atomic<bool> coreZeroReady; //extern volatile bool coreZeroReady; 
+extern std::atomic<unsigned long> core1Heartbeat; //extern volatile unsigned long core1Heartbeat;
 extern volatile bool playInsertTone;
 
 #endif
