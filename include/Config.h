@@ -29,5 +29,6 @@ extern queue_t controllerQueue;
 extern std::atomic<bool> coreZeroReady; //extern volatile bool coreZeroReady; 
 extern std::atomic<unsigned long> core1Heartbeat; //extern volatile unsigned long core1Heartbeat;
 extern volatile bool playInsertTone;
+extern bool debugmode;
 
 #endif

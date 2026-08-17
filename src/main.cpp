@@ -5,14 +5,19 @@
 #include "hardware/clocks.h"
 #include "hardware/watchdog.h" 
 #include <Adafruit_NeoPixel.h>
-#include <atomic> // <-- New optimization for dual-core synchronization
+#include <atomic> 
+
+// --- DEBUG MODE TOGGLE ---
+// Set to 'true' to disable VirtualI2C and enable Serial profiling
+bool debugmode = true; 
 
 queue_t controllerQueue;
-/*volatile bool coreZeroReady = false; 
-volatile unsigned long core1Heartbeat = 0; */ //Un-optimize for dual-core synchronization
-// Use std::atomic to create a hardware-safe memory barrier between cores
 std::atomic<bool> coreZeroReady{false}; 
 std::atomic<unsigned long> core1Heartbeat{0};
+std::atomic<unsigned long> usbTaskTime{0};
+
+// NEW: Startup synchronization flag to prevent false-positive watchdogs!
+std::atomic<bool> core1Active{false}; 
 
 // Setup 2 LEDs on GP23 using the LED_PIN name
 Adafruit_NeoPixel pixels(2, LED_PIN, NEO_GRB + NEO_KHZ800);
@@ -23,7 +28,14 @@ Adafruit_NeoPixel pixels(2, LED_PIN, NEO_GRB + NEO_KHZ800);
 void setup() {
   Serial.begin(115200);
 
-  initVirtualI2C();
+  if (debugmode) {
+    // Wait up to 3 seconds for the PC Serial Monitor to connect
+    unsigned long startWait = millis();
+    while (!Serial && millis() - startWait < 3000) { delay(10); }
+    Serial.println("\n[SYSTEM] DEBUG MODE ENABLED. Profiling Started.");
+  } else {
+    initVirtualI2C();
+  }
   
   pixels.begin();
   pixels.setBrightness(30); 
@@ -31,7 +43,6 @@ void setup() {
   pixels.show();
 
   pinMode(PIN_BUZZER, OUTPUT);
-  // Play a quick 2000Hz beep for 200ms on startup
   tone(PIN_BUZZER, 2000, 200);
 
   queue_init(&controllerQueue, sizeof(ControllerState), 1);
@@ -46,69 +57,94 @@ void setup() {
   }
 
   initMotorTask();
+  
+  // Signal Core 1 to start its boot process
   coreZeroReady = true; 
 }
 
 void loop() {
+  // 1. Profile Motor Task
+  unsigned long startMotor = micros();
   loopMotorTask();
+  unsigned long motorTime = micros() - startMotor;
 
-  // --- ARGB WATCHDOG INDICATORS ---
+  // 2. Profile LED / Watchdog Logic
+  unsigned long startLed = micros();
   unsigned long currentMillis = millis();
-  unsigned long timeSinceLastHeartbeat = currentMillis - core1Heartbeat;
 
-  // LED 0 (Core 0 Status) - Quick Blue pulse 
+  // LED 0 (Core 0 Status)
   if (currentMillis % 1000 < 5) {
     pixels.setPixelColor(0, pixels.Color(0, 0, 255)); 
   } else {
     pixels.setPixelColor(0, pixels.Color(0, 0, 0)); 
   }
 
-  // LED 1 (Core 1 Status) - Watchdog & Auto-Reset Logic
-  if (timeSinceLastHeartbeat > 2000) {
-    // CRITICAL: 2 seconds have passed. Force a hardware reset!
-    pixels.setPixelColor(1, pixels.Color(255, 255, 255)); 
-    pixels.show();
-    delay(50); 
-    
-    // Trigger the RP2350 Hardware Watchdog Reboot
-    watchdog_reboot(0, 0, 0);
-    while (true); 
-    
-  } else if (timeSinceLastHeartbeat > 1000) {
-    // 1 second has passed: Core 1 crashed! Solid Red warning.
-    pixels.setPixelColor(1, pixels.Color(255, 0, 0)); 
+  // LED 1 (Core 1 Watchdog)
+  // FIX: Only evaluate the watchdog AFTER Core 1 has fully initialized!
+  if (!core1Active) {
+    // Solid Yellow: Waiting for USB Host stack to mount
+    pixels.setPixelColor(1, pixels.Color(100, 100, 0)); 
   } else {
-    // Healthy Core 1 Pulse 
-    if (currentMillis % 1000 < 5) {
-      pixels.setPixelColor(1, pixels.Color(0, 255, 0)); 
+    unsigned long timeSinceLastHeartbeat = currentMillis - core1Heartbeat;
+    
+    if (timeSinceLastHeartbeat > 2000) {
+      pixels.setPixelColor(1, pixels.Color(255, 255, 255)); 
+      pixels.show();
+      
+      if (debugmode) {
+          Serial.println("\n[CRITICAL] CORE 1 WATCHDOG TIMEOUT! REBOOTING...");
+          delay(100);
+      }
+      
+      watchdog_reboot(0, 0, 0);
+      while (true); 
+    } else if (timeSinceLastHeartbeat > 1000) {
+      pixels.setPixelColor(1, pixels.Color(255, 0, 0)); 
     } else {
-      pixels.setPixelColor(1, pixels.Color(0, 0, 0)); 
+      if (currentMillis % 1000 < 5) {
+        pixels.setPixelColor(1, pixels.Color(0, 255, 0)); 
+      } else {
+        pixels.setPixelColor(1, pixels.Color(0, 0, 0)); 
+      }
     }
   }
   
   pixels.show();
-  delay(10); 
+  unsigned long ledTime = micros() - startLed;
 
-  // --- NON-BLOCKING WINDOWS INSERT JINGLE ---
+  // Jingle Logic
   static int toneStep = 0;
   static unsigned long toneStartTime = 0;
-
   if (playInsertTone) {
       playInsertTone = false;
       toneStep = 1;
       toneStartTime = currentMillis;
   }
-
   if (toneStep == 1) {
-      tone(PIN_BUZZER, 392, 100); // Note 1: G4
+      tone(PIN_BUZZER, 392, 100); 
       toneStep = 2;
   } else if (toneStep == 2 && (currentMillis - toneStartTime > 120)) {
-      tone(PIN_BUZZER, 587, 100); // Note 2: D5
+      tone(PIN_BUZZER, 587, 100); 
       toneStep = 3;
   } else if (toneStep == 3 && (currentMillis - toneStartTime > 240)) {
-      tone(PIN_BUZZER, 784, 150); // Note 3: G5
-      toneStep = 0; // Sequence finished
+      tone(PIN_BUZZER, 784, 150); 
+      toneStep = 0; 
   }
+
+  // --- PRINT DEBUG METRICS SAFELY FROM CORE 0 ---
+  if (debugmode && core1Active) {
+    static unsigned long lastPrint = 0;
+    if (currentMillis - lastPrint > 500) {
+      Serial.println("\n--- Profiler Data ---");
+      Serial.print("loopMotorTask:   "); Serial.print(motorTime); Serial.println(" us");
+      Serial.print("loopGamepadTask: "); Serial.print(usbTaskTime); Serial.println(" us");
+      Serial.print("ledWatchdogTask: "); Serial.print(ledTime); Serial.println(" us");
+      lastPrint = currentMillis;
+    }
+  }
+  
+  // Keep loop breathing
+  delay(1); 
 }
 
 // ==========================================
@@ -118,15 +154,20 @@ void setup1() {
   while (!coreZeroReady) {
     delay(10);
   }
-  
-  // Initialize the heartbeat so we don't trigger a reset on startup
-  core1Heartbeat = millis(); 
+  // Do NOT set heartbeat here, otherwise startup delays cause a false timeout!
   initGamepadTask();
 }
 
 void loop1() {
-  // Directly update the atomic heartbeat
   core1Heartbeat = millis(); 
-  loopGamepadTask(); 
+  
+  // Signal Core 0 that initialization is completely done and it is safe to run the watchdog
+  if (!core1Active) core1Active = true; 
+  
+  // 3. Profile Gamepad / TinyUSB Polling
+  unsigned long startUsb = micros();
+  loopGamepadTask();
+  usbTaskTime = micros() - startUsb;
+
   yield(); 
 }
