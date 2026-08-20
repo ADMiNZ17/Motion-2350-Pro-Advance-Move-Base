@@ -51,7 +51,6 @@ void loopGamepadTask() {
 void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance, uint8_t const* desc_report, uint16_t desc_len) {
   uint16_t vid, pid;
   tuh_vid_pid_get(dev_addr, &vid, &pid);
-  Serial.printf("\n[USB CONNECTED] Address: %d | VID: 0x%04X | PID: 0x%04X\n", dev_addr, vid, pid);
 
   if (vid == 0x057E) {
     hs_dev_addr = dev_addr;
@@ -64,7 +63,6 @@ void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance, uint8_t const* desc_re
 }
 
 void tuh_hid_umount_cb(uint8_t dev_addr, uint8_t instance) {
-  Serial.printf("\n[USB DISCONNECTED] Address: %d\n", dev_addr);
   needsHandshake = false; 
   
   ControllerState deadState = {0, 0, 0, false, false};
@@ -87,12 +85,12 @@ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance, uint8_t cons
     if (abs(leftStickX - 128) > 10)  mappedSpin   = map(leftStickX, 0, 255, -255, 255); 
     if (abs(rightStickX - 128) > 10) mappedCorner = map(rightStickX, 0, 255, -255, 255); 
 
-    // --- PS2 STRICT D-PAD OVERRIDE (Based on sniffed hex data) ---
+    // --- PS2 STRICT D-PAD OVERRIDE ---
     uint8_t hat = report[2];
-    if (hat == 0x00) mappedThrottle = -255;      // Up (Negative goes forward)
-    else if (hat == 0x04) mappedThrottle = 255;  // Down (Positive goes backward)
-    else if (hat == 0x06) mappedSpin = -255;     // Left
-    else if (hat == 0x02) mappedSpin = 255;      // Right
+    if (hat == 0x00) mappedThrottle = -255;      
+    else if (hat == 0x04) mappedThrottle = 255;  
+    else if (hat == 0x06) mappedSpin = -255;     
+    else if (hat == 0x02) mappedSpin = 255;      
 
     newState.throttle = mappedThrottle;
     newState.steer    = constrain(mappedSpin + mappedCorner, -255, 255);
@@ -124,7 +122,6 @@ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance, uint8_t cons
     newState.throttle = mappedThrottle;
     newState.steer    = constrain(mappedSpin + mappedCorner, -255, 255);
     
-    //newState.kick   = (report[3] & 0x02) != 0;
     newState.kick   = ((report[3] & 0x02) != 0) && ((report[3] & 0x01) != 0);
     newState.clutch = report[4];               
     newState.turbo  = (report[5] > 128);       
@@ -153,8 +150,6 @@ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance, uint8_t cons
     newState.throttle = mappedThrottle;
     newState.steer    = constrain(mappedSpin + mappedCorner, -255, 255);
     
-    //newState.kick   = (report[3] & 0x40) != 0;
-    //newState.kick   = ((report[3] & 0x40) != 0) && ((report[5] & 0x40) != 0);
     newState.kick   = ((report[4] & 0x01) != 0) && ((report[4] & 0x02) != 0);  
     newState.clutch = (report[5] & 0x80) ? 255 : 0;  
     newState.turbo  = (report[3] & 0x80) != 0;       
@@ -176,18 +171,17 @@ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance, uint8_t cons
 
     // --- Glink_Controller D-PAD OVERRIDE ---
     uint8_t hat = report[2];
-    if (hat == 0x00) mappedThrottle = -255;      // Up (Negative goes forward)
-    else if (hat == 0x04) mappedThrottle = 255;  // Down (Positive goes backward)
-    else if (hat == 0x06) mappedSpin = -255;     // Left
-    else if (hat == 0x02) mappedSpin = 255;      // Right
+    if (hat == 0x00) mappedThrottle = -255;      
+    else if (hat == 0x04) mappedThrottle = 255;  
+    else if (hat == 0x06) mappedSpin = -255;     
+    else if (hat == 0x02) mappedSpin = 255;      
 
     newState.throttle = mappedThrottle;
     newState.steer    = constrain(mappedSpin + mappedCorner, -255, 255);
     
-    // --- Glink_Controller ACTION MAPPINGS ---
-    newState.kick   = (report[16] > 128);  // R1 Analog trigger operates the kicker
-    newState.turbo  = (report[18] > 128);  // R2 Analog trigger operates Turbo Boost
-    newState.clutch = report[17];          // L2 Analog trigger handles the Clutch speed reduction
+    newState.kick   = (report[16] > 128);  
+    newState.turbo  = (report[18] > 128);  
+    newState.clutch = report[17];          
     
     validData = true;
   }
