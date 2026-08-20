@@ -1,4 +1,4 @@
-# Motion 2350 Pro Advance Move Base 🤖⚽
+# Motion 2350 Pro Advance Move Base 🤖
 
 A professional-grade, highly advanced 4WD differential drive robotics base powered by the **Cytron Motion 2350 Pro**. Built on **PlatformIO**, this firmware utilizes the RP2350's true dual-core architecture to simultaneously handle real-time USB Host gamepad inputs and complex ROS2 autonomous driving commands without bottlenecking.
 
