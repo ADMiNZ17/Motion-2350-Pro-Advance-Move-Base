@@ -150,6 +150,24 @@ def set_motors(bus, left_speed, right_speed):
     bus.write_byte_data(I2C_ADDRESS, 0x11, right_msb)
     bus.write_byte_data(I2C_ADDRESS, 0x15, right_dir)
 ```
+### ⚠️ Best Practices for Dual-Core Stability (RP2350)
+
+When utilizing both cores on the Motion 2350 Pro, you are sharing the exact same RAM, Flash memory, and hardware peripherals. To prevent silent memory corruption or hard hardware panics, keep these thread-safety rules in mind:
+
+*   **The Serial Monitor is NOT Thread-Safe:** Never call `Serial.print()` or `Serial.printf()` from both Core 0 and Core 1 simultaneously. Designate one core (usually Core 0) to handle all Serial output, and pass debug messages to it using thread-safe queues or atomic variables.
+*   **Use `std::atomic` for Shared States:** If Core 0 reads a variable while Core 1 writes to it, use `#include <atomic>` and declare it as `std::atomic<int>` or `std::atomic<bool>`. This prevents race conditions and data tearing.
+*   **Isolate Hardware Buses:** Never attempt to read/write to the same physical peripheral (I2C, SPI, UART) from both cores at the same time. Dedicate external hardware control (like motor drivers or IMUs) strictly to one core.
+*   **Avoid Dynamic Allocation:** Creating or destroying memory (`String`, `malloc`, `new`) on both cores simultaneously can corrupt the heap manager. Stick to static arrays and fixed-size buffers whenever possible.
+*   **Use Pico SDK Queues for Complex Data:** For passing large structs (like Gamepad data) between cores, rely on the hardware-spinlock protected Pico SDK queues (e.g., `queue_try_add` and `queue_try_remove`).
+
+### 🔍 Other Common Causes of Core Crashes
+
+If your RP2350 board is still experiencing unexplained reboots or hard faults that aren't related to the Serial port or basic race conditions, check for these issues:
+
+1.  **Stack Overflow on Core 1:** Core 1 often has a smaller allocated stack size depending on your core setup. Declaring massive local arrays (e.g., `uint8_t buffer[4096]`) inside `loop1()` or having overly deep recursive functions can blow past the stack boundary and instantly crash the chip.
+2.  **Flash Memory Contention (XIP Locking):** The RP2350 runs its code directly from external flash memory (eXecute In Place). If you attempt to save data to the flash/EEPROM using one core, the flash chip locks. If the other core tries to read its next line of code during this lock, it triggers a fatal hard fault. You must pause execution on the secondary core before writing to flash.
+3.  **Unpinned Interrupts (IRQs):** If an external interrupt (like an encoder pin change) fires, you must ensure you know which core is handling it. If both cores try to service overlapping IRQs without proper mutex locks, the system will panic.
+4.  **Brownouts (Hardware Level):** If the MCU drives motors and a sudden stall draws massive current, the 3.3V rail may dip momentarily. This triggers the RP2350's hardware Brown-Out Detector (BOD), instantly resetting the board. Always ensure your motor power supply is properly isolated or decoupled from your logic circuitry!
 
 ---
 
