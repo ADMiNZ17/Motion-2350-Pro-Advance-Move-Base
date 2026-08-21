@@ -3,6 +3,12 @@
 A professional-grade, highly advanced 4WD differential drive robotics base powered by the **Cytron Motion 2350 Pro**. Built on **PlatformIO**, this firmware utilizes the RP2350's true dual-core architecture to simultaneously handle real-time USB Host gamepad inputs and complex ROS2 autonomous driving commands without bottlenecking.
 
 ---
+## 🤝 Acknowledgments & Credits
+
+This project was developed with contributions and support from the following organizations:
+
+* **Elvira Systems Sdn Bhd** – Initial version, early development, and foundational hardware testing.
+* **SCUTTLE Robotics Asia** – Further system improvements, Virtual I2C Emulation feature integration, and comprehensive testing.
 
 ## 1. ⚠️ CRITICAL: Flashing Firmware (BOOT Mode) & .uf2 Upload
 
