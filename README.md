@@ -10,7 +10,7 @@ This project was developed with contributions and support from the following org
 * **Elvira Systems Sdn Bhd** – Initial version, early development, and foundational hardware testing.
 * **SCUTTLE Robotics Asia** – Further system improvements, Virtual I2C Emulation feature integration, and comprehensive testing.
 * **My University: UTHM** – For providing foundational engineering knowledge and academic training that made this project possible.
-* **Ts. MOHAMAD FAUZI BIN ZAKARIA** – Special shoutout to my *Real-Time Embedded Systems* lecturer for invaluable guidance and core concepts in real-time system architecture.
+* **Ts. MOHAMAD FAUZI BIN ZAKARIA** – Special thanks to my Real-Time Embedded Systems lecturer, whose guidance was instrumental in mastering the foundational concepts of real-time system architecture.
 
 ## 1. ⚠️ CRITICAL: Flashing Firmware (BOOT Mode) & .uf2 Upload
 
