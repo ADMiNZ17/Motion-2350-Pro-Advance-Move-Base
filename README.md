@@ -1,4 +1,4 @@
-# Motion 2350 Pro Advance Move Base 🤖⚽
+# Motion 2350 Pro Advance Move Base 🤖
 
 A professional-grade, highly advanced 4WD differential drive robotics base powered by the **Cytron Motion 2350 Pro**. Built on **PlatformIO**, this firmware utilizes the RP2350's true dual-core architecture to simultaneously handle real-time USB Host gamepad inputs and complex ROS2 autonomous driving commands without bottlenecking.
 
@@ -25,11 +25,25 @@ To re-flash or update your code via PlatformIO/VS Code, you must force the RP235
 
 ## 2. 🛠️ PlatformIO Setup Instructions (For Modifications)
 
-1. Install **VS Code** and the **PlatformIO** extension.
-2. Clone this repository and open the folder in VS Code.
-3. PlatformIO will automatically read the `platformio.ini` file and install the Earle F. Philhower RP2350 core, the TinyUSB libraries, and configure the 240MHz CPU clock.
-4. Make your modifications in the `src/` or `include/` folders.
-5. Click **Build** to compile. To upload, follow the **BOOT Mode** instructions in Section 1.
+### Prerequisites
+- **Git**: Installed and available in your system path.
+- **PlatformIO Core (CLI)** or **VS Code with PlatformIO Extension**.
+
+### Step-by-Step CLI Setup, Build, and Flash Process
+
+1. **Create Working Directory & Clone Repository**
+   Open your terminal (PowerShell, Command Prompt, or Linux/macOS Shell) and execute:
+   ```bash
+   # Create a working directory and enter it
+   mkdir -p ~/projects
+   cd ~/projects
+
+   # Clone the repository
+   git clone [https://github.com/ADMiNZ17/Motion-2350-Pro-Advance-Move-Base.git](https://github.com/ADMiNZ17/Motion-2350-Pro-Advance-Move-Base.git)
+   cd Motion2350-USB-SoccerBot
+2. PlatformIO will automatically read the `platformio.ini` file and install the Earle F. Philhower RP2350 core, the TinyUSB libraries, and configure the 240MHz CPU clock.
+3. Make your modifications in the `src/` or `include/` folders.
+4. Click **Build** to compile. To upload, follow the **BOOT Mode** instructions in Section 1.
 
 ---
 
