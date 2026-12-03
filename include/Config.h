@@ -30,4 +30,7 @@ extern std::atomic<bool> coreZeroReady; //extern volatile bool coreZeroReady;
 extern std::atomic<unsigned long> core1Heartbeat; //extern volatile unsigned long core1Heartbeat;
 extern volatile bool playInsertTone;
 
+//#include <pico/mutex.h>
+//extern mutex_t usb_lock;
 #endif
+

@@ -2,8 +2,10 @@
 #include "Config.h"
 #include "VirtualI2C.h" // Needed for the ROS2 override variables
 
-const float ACCEL_STEP = 15.0; 
-float currentLeft = 0, currentRight = 0;
+// --- MOTOR CONTROL VARIABLES ---
+const float ACCEL_STEP = 0.25; // 1 Maximum change in speed per loop iteration (tune for responsiveness < ACCEL_STEP < smoothness)
+                            // Note: Hawa = 0.35, Aira = 0.25
+float currentLeft = 0, currentRight = 0; 
 
 // --- Kicker Mode Configuration Option ---
 enum KickerMode {
