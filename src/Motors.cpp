@@ -3,7 +3,7 @@
 #include "VirtualI2C.h" // Needed for the ROS2 override variables
 
 // --- MOTOR CONTROL VARIABLES ---
-const float ACCEL_STEP = 0.25; // 1 Maximum change in speed per loop iteration (tune for responsiveness < ACCEL_STEP < smoothness)
+const float ACCEL_STEP = 1; // 1 Maximum change in speed per loop iteration (tune for responsiveness < ACCEL_STEP < smoothness)
                             // Note: Hawa = 0.35, Aira = 0.25
 float currentLeft = 0, currentRight = 0; 
 
